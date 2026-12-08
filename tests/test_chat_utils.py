@@ -11,8 +11,8 @@ def test_extract_text_joins_text_blocks():
     assert extract_text([{"text": "hello"}, {"text": "world"}]) == "hello\nworld"
 
 
-def test_extract_text_handles_non_text_content():
-    assert extract_text([{"type": "image"}, "fallback"]) == "{'type': 'image'}\nfallback"
+def test_extract_text_ignores_non_text_blocks():
+    assert extract_text([{"type": "image"}, "fallback"]) == "fallback"
 
 
 def test_history_conversion_preserves_roles_and_order():
