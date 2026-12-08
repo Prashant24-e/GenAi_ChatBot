@@ -29,3 +29,45 @@ def test_history_conversion_preserves_roles_and_order():
     assert [message.content for message in messages[1:]] == [
         "Hi", "Hello", "How are you?"
     ]
+
+def test_history_conversion_limits_recent_messages():
+    history = []
+
+    for i in range(12):
+        role = "user" if i % 2 == 0 else "assistant"
+        history.append({
+            "role": role,
+            "content": f"Message {i + 1}"
+        })
+
+    messages = to_langchain_messages(history, max_messages=10)
+
+    # System prompt + latest 10 messages
+    assert len(messages) == 11
+
+    # First message must always be the system prompt
+    assert isinstance(messages[0], SystemMessage)
+
+    # Oldest two messages should be excluded
+    assert messages[1].content == "Message 3"
+
+    # Latest message should be retained
+    assert messages[-1].content == "Message 12"
+
+
+def test_history_conversion_keeps_system_prompt_for_empty_history():
+    messages = to_langchain_messages([], max_messages=10)
+
+    assert len(messages) == 1
+    assert isinstance(messages[0], SystemMessage)
+
+
+def test_history_conversion_with_zero_limit():
+    history = [
+        {"role": "user", "content": "Hello"}
+    ]
+
+    messages = to_langchain_messages(history, max_messages=0)
+
+    assert len(messages) == 1
+    assert isinstance(messages[0], SystemMessage)
