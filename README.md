@@ -1,168 +1,115 @@
-# AskBuddy 🤖 — GenAI Q&A Chatbot
+# AskBuddy 🤖 — Conversational AI Assistant
 
-AskBuddy is a simple AI-powered Q&A chatbot built using **Python, Streamlit, LangChain, and Google Gemini**.
+AskBuddy is a Streamlit conversational AI application built with Python and LangChain. It supports two interchangeable LLM providers: Google Gemini and Groq.
 
-The application provides an interactive chat interface where users can ask questions and receive AI-generated responses while maintaining conversation history during the current session.
+> Current milestone: provider abstraction and conversation-history support. Document ingestion and retrieval-augmented generation (RAG) are planned next; this version should not yet be described as a RAG application.
 
-## 🚀 Live Demo
+## Features
 
-🔗 (https://chatbot-genai-g.streamlit.app/)
+- Switch between Groq and Google Gemini from the sidebar.
+- Keep provider-specific credentials outside source code.
+- Use one provider-neutral LangChain message flow.
+- Preserve conversation context across turns in the current Streamlit session.
+- Configure model IDs through environment variables.
+- Clear the current conversation.
 
-## ✨ Features
+## Architecture
 
-* 🤖 AI-powered question answering
-* 💬 Interactive chat interface
-* 🧠 Conversation history using Streamlit Session State
-* 🔗 LangChain integration
-* ✨ Google Gemini integration
-* 🔐 Secure API key management
-* ⚡ Lightweight Streamlit application
-
-## 🛠️ Tech Stack
-
-* **Python**
-* **Streamlit**
-* **LangChain**
-* **Google Gemini**
-* **python-dotenv**
-* **Git & GitHub**
-
-## 📂 Project Structure
-
-```text
-genai-chatbot/
-│
-├── 1_qna_bot.py       # Main Streamlit application
-├── requirements.txt   # Python dependencies
-├── .env.example       # Environment variable template
-├── .gitignore         # Files excluded from Git
-└── README.md          # Project documentation
+```mermaid
+flowchart TD
+    U[User] --> UI[Streamlit chat UI]
+    UI --> S[Provider selector]
+    S --> F[LLM provider factory]
+    F --> G[Groq ChatGroq]
+    F --> M[Gemini ChatGoogleGenerativeAI]
+    G --> R[Assistant response]
+    M --> R
+    R --> UI
+    UI <--> H[Session conversation history]
 ```
 
-## ⚙️ Run Locally
+## Tech stack
 
-### 1. Clone the repository
+- Python
+- Streamlit
+- LangChain
+- langchain-groq
+- langchain-google-genai
+- python-dotenv
 
-```bash
-git clone https://github.com/Prashant24-e/genai-chatbot.git
-cd genai-chatbot
+## Run locally
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/Prashant24-e/GenAi_ChatBot.git
+   cd GenAi_ChatBot
+   ```
+
+2. Create and activate a virtual environment:
+
+   ```bash
+   python -m venv .venv
+   source .venv/bin/activate
+   ```
+
+   On Windows PowerShell:
+
+   ```powershell
+   .venv\Scripts\Activate.ps1
+   ```
+
+3. Install dependencies:
+
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. Copy `.env.example` to `.env` and add the key(s) for the provider(s) you want to use:
+
+   ```env
+   GOOGLE_API_KEY=...
+   GROQ_API_KEY=...
+   ```
+
+   You only need the key for the provider you select. Never commit `.env` or Streamlit secrets.
+
+5. Start the application:
+
+   ```bash
+   streamlit run 1_qna_bot.py
+   ```
+
+## Model configuration
+
+Defaults:
+
+- Gemini: `gemini-3.5-flash-lite`
+- Groq: `openai/gpt-oss-120b`
+
+Override them with `GEMINI_MODEL` and `GROQ_MODEL`. Provider model availability can change; check the provider's current model catalogue before deployment.
+
+## Streamlit Community Cloud
+
+Add the required keys in **App settings → Secrets**:
+
+```toml
+GOOGLE_API_KEY = "your-google-api-key"
+GROQ_API_KEY = "your-groq-api-key"
 ```
 
-### 2. Create a virtual environment
+The application reads Streamlit Secrets first and falls back to local environment variables.
 
-```bash
-python -m venv .venv
-```
+## Current limitations and next milestones
 
-Activate it on Windows:
+- No document upload or ingestion pipeline yet.
+- No embeddings, vector store, BM25, or retrieval yet.
+- No source citations or RAG evaluation yet.
+- Conversation history is session-scoped and is not persisted to a database.
+- No automated test suite yet.
 
-```bash
-.venv\Scripts\activate
-```
+Planned next: document ingestion, chunking, vector retrieval, hybrid search, reranking, grounded answers with source citations, abstention checks, and a repeatable evaluation dataset.
 
-### 3. Install dependencies
+## Author
 
-```bash
-pip install -r requirements.txt
-```
-
-### 4. Configure the API key
-
-Create a `.env` file in the project root:
-
-```env
-GOOGLE_API_KEY=your_google_api_key_here
-```
-
-Do not commit the `.env` file to GitHub.
-
-### 5. Run the application
-
-```bash
-streamlit run 1_qna_bot.py
-```
-
-The application will then be available locally through the Streamlit development server.
-
-## 🔐 API Key Security
-
-This project requires a Google Gemini API key.
-
-The API key should never be hard-coded into the source code or uploaded to GitHub.
-
-For local development, the key is stored in:
-
-```text
-.env
-```
-
-For Streamlit Cloud deployment, the key is stored using Streamlit Secrets.
-
-The `.gitignore` file prevents sensitive environment files from being committed.
-
-## 🧠 How It Works
-
-The application follows a simple workflow:
-
-```text
-User
-  │
-  ▼
-Streamlit Chat Interface
-  │
-  ▼
-User Query
-  │
-  ▼
-LangChain
-  │
-  ▼
-Google Gemini
-  │
-  ▼
-AI Response
-  │
-  ▼
-Streamlit Chat Interface
-```
-
-Conversation messages are stored using Streamlit's `session_state`, allowing the current conversation to remain visible while the user interacts with the application.
-
-## ☁️ Deployment
-
-The application can be deployed using **Streamlit Community Cloud**.
-
-Deployment configuration:
-
-```text
-Repository: Prashant24-e/genai-chatbot
-Branch: main
-Main file: 1_qna_bot.py
-```
-
-The Google Gemini API key should be added through Streamlit's Secrets management rather than committed to the repository.
-
-## 🔮 Future Improvements
-
-Potential improvements include:
-
-* Streaming responses
-* Clear chat functionality
-* Multiple conversation sessions
-* Persistent chat history
-* Improved error handling
-* Model selection
-* Temperature controls
-* File-based Q&A
-* Retrieval-Augmented Generation (RAG)
-* Conversation export
-
-## 👨‍💻 Author
-
-**Prashant Chauhan**
-
-GitHub: https://github.com/Prashant24-e
-
-## 📄 License
-
-This project is created for learning and educational purposes.
+Prashant Chauhan — https://github.com/Prashant24-e
