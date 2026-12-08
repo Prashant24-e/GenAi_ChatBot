@@ -1,75 +1,106 @@
 from dotenv import load_dotenv
-import os
 import streamlit as st
-from langchain_google_genai import ChatGoogleGenerativeAI
+
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+
+from llm_provider import build_llm
 
 load_dotenv()
 
-# Get API key from Streamlit Secrets or local .env
-api_key = st.secrets.get("GOOGLE_API_KEY", os.getenv("GOOGLE_API_KEY"))
+st.set_page_config(page_title="AskBuddy", page_icon="🤖")
+st.title("AskBuddy 🤖")
+st.caption("A conversational AI assistant with selectable LLM providers.")
 
-llm = ChatGoogleGenerativeAI(
-    model="gemini-3.5-flash-lite"
+SYSTEM_PROMPT = (
+    "You are AskBuddy, a helpful and honest AI assistant. "
+    "Answer clearly. If you are unsure, say so rather than inventing facts."
 )
-
-st.title("AskBuddy 🤖 AI QNA Bot")
-st.markdown("My QNA bot with LangChain and Google Gemini!")
 
 
 def extract_text(content):
-    """Extract plain text from Google Generative AI response content."""
-
+    """Convert LangChain message content into displayable text."""
     if isinstance(content, str):
         return content
 
-    elif isinstance(content, list):
-        return "\n".join(
-            part.get("text", "") if isinstance(part, dict) else str(part)
-            for part in content
-        )
+    if isinstance(content, list):
+        parts = []
+        for part in content:
+            if isinstance(part, dict):
+                text = part.get("text")
+                if text:
+                    parts.append(text)
+            else:
+                parts.append(str(part))
+        return "\n".join(parts)
 
     return str(content)
 
 
-# Store conversation history
+def to_langchain_messages(history):
+    """Convert Streamlit's stored conversation into LangChain messages."""
+    messages = [SystemMessage(content=SYSTEM_PROMPT)]
+
+    for item in history:
+        if item["role"] == "user":
+            messages.append(HumanMessage(content=item["content"]))
+        elif item["role"] == "assistant":
+            messages.append(AIMessage(content=item["content"]))
+
+    return messages
+
+
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
+with st.sidebar:
+    st.header("Settings")
+    provider = st.selectbox(
+        "LLM provider",
+        options=["Groq", "Gemini"],
+        index=0,
+    )
+    st.caption(
+        "Groq and Gemini use separate API keys. "
+        "Changing providers does not delete this chat."
+    )
 
-# Display previous messages
+    if st.button("Clear conversation", use_container_width=True):
+        st.session_state.messages = []
+        st.rerun()
+
+# Render the existing conversation.
 for message in st.session_state.messages:
-    role = message["role"]
-    content = message["content"]
+    with st.chat_message(message["role"]):
+        st.markdown(message["content"])
 
-    st.chat_message(role).markdown(content)
-
-
-# Chat input
-query = st.chat_input("Ask Anything")
+query = st.chat_input("Ask AskBuddy anything...")
 
 if query:
-
-    # Display user message
     st.session_state.messages.append(
-        {
-            "role": "user",
-            "content": query
-        }
+        {"role": "user", "content": query}
     )
 
-    st.chat_message("user").markdown(query)
+    with st.chat_message("user"):
+        st.markdown(query)
 
-    # Get response from Gemini
-    response = llm.invoke(query)
-    answer = extract_text(response.content)
+    with st.chat_message("assistant"):
+        try:
+            llm = build_llm(provider)
+            response = llm.invoke(
+                to_langchain_messages(st.session_state.messages)
+            )
+            answer = extract_text(response.content)
+            st.markdown(answer)
 
-    # Display AI response
-    st.chat_message("assistant").markdown(answer)
+            st.session_state.messages.append(
+                {"role": "assistant", "content": answer}
+            )
 
-    # Store AI response
-    st.session_state.messages.append(
-        {
-            "role": "assistant",
-            "content": answer
-        }
-    )
+        except ValueError as exc:
+            st.error(str(exc))
+        except Exception as exc:
+            st.error(
+                f"{provider} request failed. Check the API key, model name, "
+                "provider availability, and network connection."
+            )
+            st.caption(f"Technical details: {type(exc).__name__}: {exc}")
