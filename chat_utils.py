@@ -24,13 +24,20 @@ def extract_text(content):
 
     return str(content)
 
+def to_langchain_messages(history, max_messages=10):
+    """Convert recent conversation history into LangChain messages."""
 
-def to_langchain_messages(history):
-    """Convert Streamlit's stored conversation into LangChain messages."""
+    # Keep only the most recent messages
+    recent_history = history[-max_messages:] if max_messages > 0 else []
+
+    # Always include the system prompt
     messages = [SystemMessage(content=SYSTEM_PROMPT)]
-    for item in history:
+
+    for item in recent_history:
         if item["role"] == "user":
             messages.append(HumanMessage(content=item["content"]))
+
         elif item["role"] == "assistant":
             messages.append(AIMessage(content=item["content"]))
+
     return messages
