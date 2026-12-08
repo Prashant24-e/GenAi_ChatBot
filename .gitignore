@@ -6,3 +6,7 @@ __pycache__/
 .streamlit/secrets.toml
 .vscode/
 .idea/
+# Test and coverage artifacts
+.pytest_cache/
+.coverage
+htmlcov/
