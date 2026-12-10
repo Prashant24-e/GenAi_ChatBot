@@ -1,7 +1,7 @@
 from dotenv import load_dotenv
 import streamlit as st
 
-from chat_utils import extract_text, to_langchain_messages
+from chat_utils import stream_response, to_langchain_messages
 from llm_provider import build_llm
 
 load_dotenv()
@@ -38,11 +38,15 @@ if query:
     with st.chat_message("assistant"):
         try:
             llm = build_llm(provider)
-            response = llm.invoke(
-                to_langchain_messages(st.session_state.messages)
+
+            messages = to_langchain_messages(
+                st.session_state.messages
             )
-            answer = extract_text(response.content)
-            st.markdown(answer)
+
+            answer = st.write_stream(
+                stream_response(llm, messages)
+            )
+
             st.session_state.messages.append(
                 {"role": "assistant", "content": answer}
             )
